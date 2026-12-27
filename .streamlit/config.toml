@@ -1,0 +1,18 @@
+[theme]
+base = "light"
+font = "Helvetica, Arial, sans-serif"
+headingFont = "Helvetica, Arial, sans-serif"
+codeFont = "Helvetica, Arial, sans-serif"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EFF4FB"
+primaryColor = "#0057E7"
+textColor = "#17202C"
+borderColor = "#CBD5E2"
+greenColor = "#008744"
+blueColor = "#0057E7"
+redColor = "#D62D20"
+orangeColor = "#FFA700"
+chartCategoricalColors = ["#0057E7", "#008744", "#D62D20", "#FFA700"]
+showWidgetBorder = true
+paddingTop = "2.5rem"
+paddingBottom = "2rem"
