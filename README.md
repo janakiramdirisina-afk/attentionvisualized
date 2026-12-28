@@ -46,6 +46,7 @@ uv run attentionvisualized.py
 ```
 
 ## Description
+<img width="235" height="307" alt="image" src="https://github.com/user-attachments/assets/bef11c11-8e7e-45e4-bb4d-ec8a72f601eb" />
 <img width="1084" height="326" alt="image" src="https://github.com/user-attachments/assets/198767b0-279a-40af-a4c7-4445c8d895a5" />
 <img width="1084" height="168" alt="image" src="https://github.com/user-attachments/assets/789ecced-60e3-4a27-bc3c-c4f029b52255" />
 <img width="1084" height="327" alt="image" src="https://github.com/user-attachments/assets/9fa985a6-2b72-4085-b611-77985a9d1e7e" />
