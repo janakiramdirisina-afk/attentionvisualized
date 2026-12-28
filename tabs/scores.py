@@ -16,10 +16,12 @@ def render_scores_tab(ctx):
     layer, head, window = head_picker(ctx)
     q, k = head_vectors(ctx.model, ctx.steps, layer - 1, head - 1, ctx.heads)
     logits = (q @ k.T) / ctx.divisor
-    attention = ctx.model.transformer.h[layer - 1].attn
     if ctx.is_neo:
-        attention = attention.attention
-    eligible = attention.bias[0, 0, : len(ctx.labels), : len(ctx.labels)]
+        attention = ctx.model.transformer.h[layer - 1].attn.attention
+        eligible = attention.bias[0, 0, : len(ctx.labels), : len(ctx.labels)]
+    else:
+        positions = torch.arange(len(ctx.labels), device=logits.device)
+        eligible = positions[:, None] >= positions
     post = st.toggle(
         "Softmax",
         value=True,

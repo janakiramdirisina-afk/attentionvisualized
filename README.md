@@ -9,8 +9,10 @@ I would highly, highly recommend learning about attention through 3blue1brown's 
 
 ## Running it
 
+Use Python 3.10–3.13 for the virtual environment.
+
 ```bash
-git clone [https://github.com/janakiramdirisina-afk/attentionvisualizer.git](https://github.com/janakiramdirisina-afk/attentionvisualizer.git)
+git clone https://github.com/janakiramdirisina-afk/attentionvisualizer.git
 cd attentionvisualizer
 ```
 
@@ -18,26 +20,26 @@ cd attentionvisualizer
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install torch transformers streamlit
-streamlit run attentionvisualized.py
+python -m pip install "torch>=2.6,<3" "transformers==4.57.1" "streamlit>=1.69,<2"
+python attentionvisualized.py
 ```
 
 **Windows (PowerShell):**
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install torch transformers streamlit
-streamlit run attentionvisualized.py
+python -m pip install "torch>=2.6,<3" "transformers==4.57.1" "streamlit>=1.69,<2"
+python attentionvisualized.py
 ```
 
 **You can also use uv to manage the dependencies and virtual environment:**
 
 ```bash
 # macOS, Linux (install then restart terminal)
-curl -LsSf [https://astral.sh/uv/install.sh](https://astral.sh/uv/install.sh) | sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
 
 # Windows PowerShell (install then restart PowerShell)
-powershell -ExecutionPolicy ByPass -c "irm [https://astral.sh/uv/install.ps1](https://astral.sh/uv/install.ps1) | iex"
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 
 # Run
 uv run attentionvisualized.py

@@ -12,7 +12,7 @@ def mean_attention(steps):
     return torch.cat([torch.nn.functional.pad(s["mean"], (0, end - s["end"])) for s in steps])
 
 
-def _layer_attention(model, layer, hidden, past):
+def _layer_attention(model, layer, hidden, past, start):
     """Run one layer's self-attention module and return (attn, output, weights, projection)."""
     block = model.transformer.h[layer]
     neo = model.config.model_type == "gpt_neo"
@@ -22,7 +22,12 @@ def _layer_attention(model, layer, hidden, past):
         projection = attn.out_proj.weight.T
     else:
         attn = block.attn
-        output, weights = attn(hidden, past_key_values=past, output_attentions=True)
+        positions = torch.arange(start + hidden.shape[1], device=hidden.device)
+        eligible = positions[start:, None] >= positions
+        mask = hidden.new_zeros(eligible.shape).masked_fill(~eligible, -torch.inf)
+        output, weights = attn(
+            hidden, past_key_values=past, attention_mask=mask[None, None], output_attentions=True
+        )
         projection = attn.c_proj.weight
     return attn, output, weights, projection
 
@@ -65,7 +70,7 @@ def contributions(model, run, layer, head, query):
     past = DynamicCache()
     if start:
         past.update(cache_layer.keys[:, :, :start], cache_layer.values[:, :, :start], layer)
-    attn, _, weights, projection = _layer_attention(model, layer, hidden, past)
+    attn, _, weights, projection = _layer_attention(model, layer, hidden, past, start)
     queries = (
         attn.q_proj(hidden)
         if model.config.model_type == "gpt_neo"
@@ -74,7 +79,11 @@ def contributions(model, run, layer, head, query):
 
     width = attn.head_dim
     channels = slice(head * width, (head + 1) * width)
-    positions = attn.bias[0, 0, query, : query + 1].nonzero().flatten()
+    positions = (
+        attn.bias[0, 0, query, : query + 1].nonzero().flatten()
+        if model.config.model_type == "gpt_neo"
+        else torch.arange(query + 1, device=hidden.device)
+    )
     keys = cache_layer.keys[0, head, positions]
     values = cache_layer.values[0, head, positions]
     weights = weights[0, head, row, positions]
@@ -153,9 +162,9 @@ def layer_ablated_logits(model, run, step, layer, source_pos):
     past = DynamicCache()
     if start:
         past.update(cache_layer.keys[:, :, :start], cache_layer.values[:, :, :start], layer)
-    attn, _, weights, _ = _layer_attention(model, layer, hidden, past)
+    attn, _, weights, _ = _layer_attention(model, layer, hidden, past, start)
 
-    if not bool(attn.bias[0, 0, query, source_pos]):
+    if source_pos > query or (model.config.model_type == "gpt_neo" and not attn.bias[0, 0, query, source_pos]):
         return step["logits"]
 
     values = cache_layer.values[0, :, source_pos]
@@ -180,9 +189,9 @@ def all_layers_ablated_logits(model, run, step, source_pos):
     for layer, block in enumerate(model.transformer.h):
         residual = hidden
         normed = block.ln_1(hidden)
-        attn, attn_output, weights, projection = _layer_attention(model, layer, normed, past)
+        attn, attn_output, weights, projection = _layer_attention(model, layer, normed, past, start)
 
-        if bool(attn.bias[0, 0, query, source_pos]):
+        if source_pos <= query and (model.config.model_type != "gpt_neo" or attn.bias[0, 0, query, source_pos]):
             values = past.layers[layer].values[0, :, source_pos]
             w = weights[0, :, row, source_pos]
             weighted_all_heads = (w[:, None] * values).reshape(-1)

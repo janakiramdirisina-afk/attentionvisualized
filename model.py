@@ -11,6 +11,18 @@ MODELS = {
 }
 
 
+def _gpt2_byte_decoder():
+    """Invert GPT-2's byte-to-Unicode vocabulary mapping."""
+    printable = set(range(33, 127)) | set(range(161, 173)) | set(range(174, 256))
+    decoder = {chr(byte): byte for byte in printable}
+    remaining = (byte for byte in range(256) if byte not in printable)
+    decoder.update((chr(codepoint), byte) for codepoint, byte in enumerate(remaining, 256))
+    return decoder
+
+
+_BYTE_DECODER = _gpt2_byte_decoder()
+
+
 @st.cache_resource
 def load_model(name):
     """Load and cache a causal LM and its tokenizer in evaluation mode."""
@@ -25,7 +37,7 @@ def load_model(name):
 def visible(token_id, tokenizer):
     """Decode a token ID to a single-line string with visible whitespace markers."""
     raw = tokenizer.convert_ids_to_tokens(int(token_id))
-    data = bytes(tokenizer.byte_decoder[c] for c in raw)
+    data = bytes(_BYTE_DECODER[c] for c in raw)
     return (
         data.decode("utf-8", errors="backslashreplace")
         .replace(" ", "·")
