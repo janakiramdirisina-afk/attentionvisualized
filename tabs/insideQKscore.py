@@ -24,9 +24,10 @@ def render_coordinates_tab(ctx):
             + (
                 " to get GPT-Neo’s score before softmax."
                 if ctx.is_neo
-                else ", then divide by √d_head (the square root of the number of coordinates) to get the score before softmax."
+                else ", then divide by the square root of dimension of query/key to get the score before softmax."
             )
-            + " Query and key share a scale. Products use their own scale. Blue is positive and red is negative."
+            + " Blue is positive product and red is negative product. All of the product bars are"
+            " added together to get the query–key dot product."
         ),
     ):
         neuron_view(ctx.labels, ctx.query, key, q[ctx.query], k, ctx.divisor, first_key)
