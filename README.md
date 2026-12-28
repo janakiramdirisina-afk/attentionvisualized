@@ -46,6 +46,10 @@ uv run attentionvisualized.py
 ```
 
 ## Description
+<img width="1084" height="326" alt="image" src="https://github.com/user-attachments/assets/198767b0-279a-40af-a4c7-4445c8d895a5" />
+<img width="1084" height="168" alt="image" src="https://github.com/user-attachments/assets/789ecced-60e3-4a27-bc3c-c4f029b52255" />
+<img width="1084" height="327" alt="image" src="https://github.com/user-attachments/assets/9fa985a6-2b72-4085-b611-77985a9d1e7e" />
+<img width="1084" height="366" alt="image" src="https://github.com/user-attachments/assets/b5be4e4a-eb5c-41a0-94cf-e1ea48f309b7" />
 
 - **Attention**: arrows pointing back to previous tokens and attention percentages show where a query token looks in a given layer and head
 - **Query–key scores**: clickable matrix that is heatmap-style so that every query–key dot product can be further explored. there is also a toggle between weights after applying softmax and raw/scaled scores before applying softmax.
