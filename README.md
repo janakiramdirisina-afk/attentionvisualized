@@ -10,7 +10,7 @@ I would highly, highly recommend learning about attention through 3blue1brown's 
 ## Running it
 
 ```bash
-git clone [https://github.com/janakiramdirisina-afk/attentionvisualizer.git](https://github.com/janakiramdirisina-afk/attentionvisualizer.git)
+git clone https://github.com/janakiramdirisina-afk/attentionvisualizer.git
 cd attentionvisualizer
 ```
 
