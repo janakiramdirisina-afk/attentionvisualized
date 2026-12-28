@@ -5,7 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from diagrams import contribution_table
-from interpretability import (
+from ablation import (
     ablated_logits,
     all_layers_ablated_logits,
     contributions,

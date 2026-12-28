@@ -2,7 +2,7 @@
 from tabs.attention import render_attention_tab
 from tabs.common import ExplorerContext
 from tabs.contributions import render_contributions_tab
-from tabs.coordinates import render_coordinates_tab
+from tabs.insideQKscore import render_coordinates_tab
 from tabs.next_token import render_next_token_tab
 from tabs.scores import render_scores_tab
 

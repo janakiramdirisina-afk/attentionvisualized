@@ -4,7 +4,7 @@ import unittest
 import torch
 from transformers import DynamicCache, GPT2Config, GPT2LMHeadModel, GPTNeoConfig, GPTNeoForCausalLM
 
-from interpretability import (
+from ablation import (
     ablated_logits, all_layers_ablated_logits, contributions, layer_ablated_logits, mean_attention,
 )
 

@@ -2,7 +2,7 @@
 import streamlit as st
 
 from diagrams import arc_diagram, link_diagram
-from interpretability import contributions
+from ablation import contributions
 from model import token_label
 from tabs.common import head_picker
 
