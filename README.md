@@ -10,31 +10,56 @@ I would highly, highly recommend learning about attention through 3blue1brown's 
 ## Running it
 
 ```bash
+git clone [https://github.com/janakiramdirisina-afk/attentionvisualizer.git](https://github.com/janakiramdirisina-afk/attentionvisualizer.git)
+cd attentionvisualizer
+```
+
+**macOS / Linux:**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install torch transformers streamlit
+streamlit run attentionvisualized.py
+```
+
+**Windows (PowerShell):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install torch transformers streamlit
+streamlit run attentionvisualized.py
+```
+
+**You can also use uv to manage the dependencies and virtual environment:**
+
+```bash
+# macOS, Linux (install then restart terminal)
+curl -LsSf [https://astral.sh/uv/install.sh](https://astral.sh/uv/install.sh) | sh
+
+# Windows PowerShell (install then restart PowerShell)
+powershell -ExecutionPolicy ByPass -c "irm [https://astral.sh/uv/install.ps1](https://astral.sh/uv/install.ps1) | iex"
+
+# Run
 uv run attentionvisualized.py
 ```
 
-`uv` handles the dependencies and spins up a local Streamlit server for you. (If you already have `torch`, `transformers`, and `streamlit` installed locally, `python attentionvisualized.py` works too.)
-
-## What's inside
+## Description
 
 - **Attention**: arrows pointing back to previous tokens and attention percentages show where a query token looks in a given layer and head
 - **Query–key scores**: clickable matrix that is heatmap-style so that every query–key dot product can be further explored. there is also a toggle between weights after applying softmax and raw/scaled scores before applying softmax.
-- **Inside a query–key score**: For each coordinate on the matrix in the above tab (so each query-key pair), we can breakdown `Q`, `K`, and `Q × K` to see which dimensions drove the final attention weight.
+- **Inside a query–key score**: For each each query-key pair in the matrix described above, we can breakdown `Q`, `K`, and `Q × K` to see which dimensions drove the final attention weight.
 - **Token contributions**: The magnitude of the additive contribution by a particular source token to the residual stream (`‖A_qk V_k W_h^O‖₂`) plus causal ablation to test how removing a token from one head, one layer, or the whole model shifts next-token probabilities.
 - **Next token**: Top-6 predicted tokens with raw logits and full-softmax vs. top-p probabilities.
 
-## Project layout
+## File structure
 
-- `attentionvisualized.py': Main Streamlit app, sidebar controls, query strip, and tab routing
+- `attentionvisualized.py`: Main Streamlit app, sidebar controls, query strip, and tab routing
 - `model.py`: Model loading, tokenization, KV-cache forward passes, and Q/K projections
-- `interpretability.py`: Attention contribution math and ablations
+- `ablation.py`: Attention contribution math and ablations
 - `canvas.py`: HTML/CSS/JS component bridge for the interactive visuals
 - `diagrams.py`: Arrows diagram, token-to-token linking list, coordinate bars, score heatmap, and contribution table
-- `tabs/`: one module per tab (`attention`, `scores`, `coordinates`, `contributions`, `next_token`, plus `common`)
+- `tabs/`: one module per tab (`attention`, `scores`, `insideQKscore`, `contributions`, `next_token`, and `common`)
 - `test_interpretability.py`: sanity checks verifying the math against PyTorch forward hooks
-
-## Running tests
-
-```bash
-uv run --with "torch>=2.6,<3" --with "transformers==4.57.1" python -m unittest test_interpretability.py -v
-```
+      ```bash
+      uv run --with "torch>=2.6,<3" --with "transformers==4.57.1" python -m unittest test_interpretability.py -v
+      ```
