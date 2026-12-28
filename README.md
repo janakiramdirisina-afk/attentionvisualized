@@ -1,4 +1,4 @@
-# Attention Explorer
+# Attention Visualizer
 
 An interactive visualizer for poking around inside **GPT-2 Small** or **GPT-Neo 1.3B** (much slower, working on it still) to see what their attention heads are actually doing to a very low-level (as in, you can see how each channel of each embedding is modified by a single token in a single head.)
 
