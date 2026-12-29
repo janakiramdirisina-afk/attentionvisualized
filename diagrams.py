@@ -43,39 +43,6 @@ def token_page(label, count, focus, key):
     return chosen
 
 
-def short(label, limit=9):
-    """Truncate long token labels for diagram axes."""
-    return label if len(label) <= limit else label[: limit - 1] + "…"
-
-
-def ink(weight, peak):
-    """Map an attention weight onto a green color ramp and stroke width."""
-    strength = math.sqrt(weight / peak) if peak else 0
-    rgb = [round(a + (b - a) * strength) for a, b in zip((146, 184, 161), (0, 135, 68))]
-    return f"rgb({rgb[0]},{rgb[1]},{rgb[2]})", 1.3 + 3.7 * strength
-
-
-def diagram(elements, width, height, description, key, font_size):
-    """Wrap SVG markup inside a responsive scrollable canvas."""
-    # The viewBox scales the drawing with its card, within limits that keep text legible.
-    canvas(
-        f'<div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" role="group" '
-        f'aria-label="{description}" viewBox="0 0 {width:.0f} {height:.0f}" fill="#17202c" '
-        f'style="width:100%;font-size:{font_size}px;min-width:{width:.0f}px;max-width:{width*1.2:.0f}px">'
-        + "".join(elements)
-        + "</svg></div>",
-        key,
-    )
-
-
-def token_button(i, query, label):
-    """Render an accessible clickable SVG group for selecting a query token."""
-    return (
-        f'<g data-query="{i}" role="button" tabindex="0" class="{"on" if i == query else ""}" '
-        f'aria-label="Use token {i+1}, {label}, as the query"><title>{i+1} · {label}</title>'
-    )
-
-
 def arc_diagram(labels, query, weights):
     """Draw curved attention arcs from the selected query back to eligible keys."""
     peak = max(weights.values())
@@ -85,8 +52,9 @@ def arc_diagram(labels, query, weights):
         pct = "masked"
         if i in weights:
             weight = weights[i]
-            color, stroke = ink(weight, peak)
-            edge = f' data-weight="{weight}" data-color="{color}" data-stroke="{stroke}"'
+            relative = math.sqrt(weight / peak)
+            edge = f' data-weight="{weight}" data-stroke="{0.45 + 1.55 * relative:.2f}"'
+            edge += f' data-opacity="{0.3 + 0.65 * relative:.2f}"'
             pct = f"{weight:.2%}"
         label = html.escape(label)
         cards.append(
@@ -95,7 +63,7 @@ def arc_diagram(labels, query, weights):
             f'title="{i+1} · {label}"><span>{label}</span><small>{pct}</small></button>'
         )
     canvas(
-        f'<div class="scroll"><div class="arc-grid" role="group" aria-label="Attention back to tokens" '
+        f'<div class="scroll" style="max-height:340px"><div class="arc-grid" role="group" aria-label="Attention back to tokens" '
         f'style="max-width:{len(labels)*112+28}px"><svg aria-hidden="true"></svg>'
         + "".join(cards)
         + "</div></div>",
@@ -103,108 +71,7 @@ def arc_diagram(labels, query, weights):
     )
 
 
-def link_diagram(labels, query, weights):
-    """Draw a parallel list of query-to-key lines with exact attention percentages."""
-    indices = range(len(labels))
-    names = {i: html.escape(short(labels[i])) for i in indices}
-    peak = max(weights.values())
-    count = len(indices)
-    side = 120
-    font_size = 13 if count > 8 else 14
-    row_height = 27 if count > 8 else 32
-    height = max(270, 40 + row_height * count)
-    left, right = side + 8, side + 128
-    step = (height - 36) / count
-    place = {i: 36 + (row + 0.5) * step for row, i in enumerate(indices)}
-    lines, text = [], [
-        f'<text x="{side}" y="18" text-anchor="end" fill="#465360">Query</text>'
-        f'<text x="{right+8}" y="18" fill="#465360">Key</text>'
-        f'<text x="{right+side+66}" y="18" text-anchor="end" fill="#465360">Attention</text>'
-    ]
-    for i in indices:
-        y = place[i]
-        pct = "masked"
-        if i in weights:
-            weight = weights[i]
-            pct = f"{weight:.2%}"
-            color, thickness = ink(weight, peak)
-            lines.append(
-                (
-                    weight,
-                    f'<line x1="{left}" y1="{place[query]}" x2="{right}" y2="{y}" '
-                    f'stroke="{color}" stroke-width="{thickness}"/>',
-                )
-            )
-        label = f'{i+1}: "{names[i]}"'
-        tone = "#17202c" if i in weights else "#626d78"
-        text.append(
-            token_button(i, query, html.escape(labels[i]))
-            + f'<rect x="0" y="{y-13}" width="{side+4}" height="26" rx="5" '
-            f'fill="{"#0057e7" if i == query else "transparent"}"/>'
-            f'<text x="{side}" y="{y+5}" text-anchor="end" '
-            f'fill="{"#ffffff" if i == query else "#465360"}">{label}</text></g>'
-            f'<text x="{right+8}" y="{y+5}" fill="{tone}">{label}</text>'
-            f'<text x="{right+side+66}" y="{y+5}" text-anchor="end" fill="{tone}">{pct}</text>'
-        )
-    lines = [markup for _, markup in sorted(lines)]
-    diagram(lines + text, right + side + 70, height, "Lines from the query to each key", "links", font_size)
-
-
-def neuron_view(labels, query, key, q, k, divisor, first_key):
-    """Trace the selected query-key pair through its coordinate products and causal softmax."""
-    products = q * k[key]
-    scores = k[: query + 1] @ q
-    scaled = scores / divisor
-    probabilities = scaled[first_key:].softmax(0)
-    lanes = []
-    vector_peak = max(q.abs().max(), k[key].abs().max())
-    for name, vector, peak in (
-        ("Query", q, vector_peak),
-        ("Key", k[key], vector_peak),
-        ("Product", products, products.abs().max()),
-    ):
-        cells = []
-        scale = float(peak) or 1
-        for dim, value in enumerate(vector.tolist()):
-            height = 15 * abs(value) / scale
-            y = 16 - height if value >= 0 else 16
-            color = "#0057E7" if value >= 0 else "#D62D20"
-            cells.append(
-                f'<rect x="{dim*6}" y="{y}" width="5" height="{height}" fill="{color}">'
-                f'<title>Dimension {dim+1} · {name} {value:+.4f}</title></rect>'
-            )
-        lanes.append(
-            f'<div class="vector"><b>{name}<br><small>±{float(peak):.2g}</small></b><svg viewBox="0 0 {q.numel()*6} 32" '
-            f'preserveAspectRatio="none" role="img" aria-label="{name} by dimension">'
-            '<path d="M0 16 H9999" stroke="#a8b3c0" stroke-width=".5"/>'
-            + "".join(cells)
-            + "</svg></div>"
-        )
-    bars = []
-    for i, probability in enumerate(probabilities.tolist(), start=first_key):
-        label = f'{i+1}: "{html.escape(labels[i])}"'
-        bars.append(
-            f'<button type="button" data-key="{i}" class="{"on" if i == key else ""}" '
-            f'aria-pressed="{str(i == key).lower()}" title="{html.escape(f"{i+1}: {labels[i]}")}">'
-            f'<span>{label}</span><i aria-hidden="true" style="width:{probability:.6%}"></i>'
-            f"<strong>{probability:.2%}</strong></button>"
-        )
-    canvas(
-        '<div class="scroll neuron-panel"><div class="neurons"><section>'
-        f'<h4>Query {query+1}: "{html.escape(labels[query])}" × Key {key+1}: "{html.escape(labels[key])}"</h4>'
-        '<div class="vectors">'
-        + "".join(lanes)
-        + "</div>"
-        f"<p>Q·K <b>{float(scores[key]):+.3f}</b> → logit <b>{float(scaled[key]):+.3f}</b>"
-        f" → attention <b>{float(probabilities[key-first_key]):.2%}</b></p></section>"
-        '<section><h4>Attention by key</h4><div class="key-attention">'
-        + "".join(bars)
-        + "</div></section></div></div>",
-        "neuron_view",
-    )
-
-
-def score_matrix(scores, labels, query, key, columns, rows, name, window=None, probability=False):
+def score_matrix(scores, labels, query, key, columns, rows, name, window=None, *, probability, details):
     """Render a query-by-key heatmap of signed scores or post-softmax probabilities."""
     peak = max(float(scores.tril().abs().max()), 1e-10)
 
@@ -246,7 +113,8 @@ def score_matrix(scores, labels, query, key, columns, rows, name, window=None, p
             )
         parts.append("</tr>")
     parts.append("</tbody></table></div></div>")
-    canvas("".join(parts), name)
+    parts.append('<div class="score-detail neuron-panel" popover="manual" aria-label="Inside a query–key score"></div>')
+    canvas("".join(parts), name, details=details)
 
 
 def contribution_table(positions, labels, edges, descriptions):

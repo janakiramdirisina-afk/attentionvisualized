@@ -2,7 +2,7 @@
 # requires-python = ">=3.10,<3.14"
 # dependencies = ["torch>=2.6,<3", "transformers==4.57.1", "streamlit>=1.69,<2"]
 # ///
-"""Main Streamlit app: renders the sidebar, the top Query token strip, and all five explorer tabs.
+"""Main Streamlit app: renders the sidebar, the top Query token strip, and the explorer tabs.
 
 Run with: uv run attentionvisualized.py
 
@@ -31,17 +31,24 @@ from model import (
 )
 from tabs import (
     ExplorerContext,
-    render_attention_tab,
-    render_contributions_tab,
-    render_coordinates_tab,
+    render_ablation_tab,
     render_next_token_tab,
+    render_mlp_tab,
+    render_movement_tab,
+    render_overview_tab,
+    render_pipeline_tab,
     render_scores_tab,
 )
+
+from tabs.overview import ATTENTION_VIEW, MLP_VIEW, SCORES_VIEW
 
 st.set_page_config(page_title="Attention explorer", layout="wide")
 st.html(
     """
 <style>
+html { zoom: 0.8; }
+[data-testid="stMain"] { height: 100%; }
+[data-testid="stAppViewContainer"] > :has(> [data-testid="stMain"]) { height: 100%; }
 [data-testid="stCaptionContainer"],
 [data-testid="stCaptionContainer"] p,
 [data-testid="stCardCaption"],
@@ -141,13 +148,6 @@ query = st.session_state.query = min(max(st.session_state.query, 0), len(context
 key = st.session_state.key = min(max(st.session_state.get("key", query), 0), query)
 
 st.header(f"{model_name} · Attention explorer")
-with st.container(border=True, gap="xsmall"):
-    st.markdown(
-        "**Query token** · The query is the token whose attention you inspect. Keys are the tokens it can attend to. "
-        "A middle dot (·) marks a space."
-    )
-    token_strip(labels, query, "query", "query_strip")
-
 ctx = ExplorerContext(
     model_name=model_name,
     tokenizer=tokenizer,
@@ -170,34 +170,24 @@ ctx = ExplorerContext(
     count=count,
 )
 
-attention_tab, scores_tab, pair_tab, contribution_tab, next_tab = st.tabs(
-    [
-        ":material/hub: Attention",
-        ":material/grid_on: Query–key scores",
-        ":material/barcode: Inside a query–key score",
-        ":material/call_split: Token contributions",
-        ":material/bar_chart: Next token",
-    ],
-    key="view",
-    on_change="rerun",
-)
-
-if attention_tab.open:
-    with attention_tab:
-        render_attention_tab(ctx)
-
-if scores_tab.open:
-    with scores_tab:
-        render_scores_tab(ctx)
-
-if pair_tab.open:
-    with pair_tab:
-        render_coordinates_tab(ctx)
-
-if contribution_tab.open:
-    with contribution_tab:
-        render_contributions_tab(ctx)
-
-if next_tab.open:
-    with next_tab:
-        render_next_token_tab(ctx)
+views = [
+    (":material/account_tree: Transformer overview", render_overview_tab),
+    (ATTENTION_VIEW, render_pipeline_tab),
+    (SCORES_VIEW, render_scores_tab),
+    (MLP_VIEW, render_mlp_tab),
+    (":material/moving: Embedding movement", render_movement_tab),
+    (":material/bar_chart: Next-token prediction", render_next_token_tab),
+    (":material/call_split: Ablation", render_ablation_tab),
+]
+tabs = st.tabs([label for label, _ in views], key="view", on_change="rerun")
+for tab, (_, render) in zip(tabs, views):
+    if tab.open:
+        with tab:
+            if render in (render_overview_tab, render_scores_tab, render_movement_tab):
+                with st.container(border=True, gap="xsmall"):
+                    st.markdown(
+                        "**Query token** · The query is the token whose attention you inspect. Keys are the tokens it can attend to. "
+                        "A middle dot (·) marks a space."
+                    )
+                    token_strip(labels, query, "query", "query_strip")
+            render(ctx)

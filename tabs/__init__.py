@@ -1,16 +1,20 @@
 """Explorer tab views and shared context."""
-from tabs.attention import render_attention_tab
 from tabs.common import ExplorerContext
-from tabs.contributions import render_contributions_tab
-from tabs.insideQKscore import render_coordinates_tab
+from tabs.contributions import render_ablation_tab
+from tabs.mlp import render_mlp_tab
+from tabs.movement import render_movement_tab
 from tabs.next_token import render_next_token_tab
+from tabs.overview import render_overview_tab
+from tabs.pipeline import render_pipeline_tab
 from tabs.scores import render_scores_tab
 
 __all__ = [
     "ExplorerContext",
-    "render_attention_tab",
-    "render_contributions_tab",
-    "render_coordinates_tab",
+    "render_ablation_tab",
     "render_next_token_tab",
+    "render_mlp_tab",
+    "render_movement_tab",
+    "render_overview_tab",
+    "render_pipeline_tab",
     "render_scores_tab",
 ]

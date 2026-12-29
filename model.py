@@ -1,5 +1,6 @@
 """Model & state engine behind the Sidebar (model picker, prompt, generation, top-p) and Q/K vectors in Query–key scores / Inside a query–key score."""
 import json
+from threading import get_ident
 
 import streamlit as st
 import torch
@@ -62,10 +63,29 @@ def is_neo_model(model):
     return model.config.model_type == "gpt_neo"
 
 
+def _forward_with_final_residual(backbone, **kwargs):
+    """Capture the last block output at the input to the model's final norm."""
+    thread = get_ident()
+    final_residual = None
+
+    def capture(_module, inputs):
+        nonlocal final_residual
+        if get_ident() == thread:
+            final_residual = inputs[0]
+
+    handle = backbone.ln_f.register_forward_pre_hook(capture)
+    try:
+        result = backbone(**kwargs)
+    finally:
+        handle.remove()
+    return result, final_residual
+
+
 @torch.inference_mode()
 def advance(model, run, incoming):
     """Run an incremental forward pass over `incoming` tokens and append to `run`."""
-    result = model.transformer(
+    result, final_residual = _forward_with_final_residual(
+        model.transformer,
         input_ids=torch.tensor([incoming]),
         past_key_values=run["cache"],
         use_cache=True,
@@ -80,10 +100,28 @@ def advance(model, run, incoming):
             end=len(run["ids"]),
             mean=mean,
             hidden=result.hidden_states[:-1],
+            final_residual=final_residual,
             logits=model.lm_head(result.last_hidden_state[0, -1]),
         )
     )
     run["cache"] = result.past_key_values
+
+
+@torch.inference_mode()
+def layer_residuals(model, steps, token_ids, layer):
+    """Return per-token residuals around one complete, zero-indexed block."""
+    before = torch.cat([step["hidden"][layer][0] for step in steps])
+    if layer + 1 < len(steps[0]["hidden"]):
+        after = torch.cat([step["hidden"][layer + 1][0] for step in steps])
+    elif all("final_residual" in step for step in steps):
+        after = torch.cat([step["final_residual"][0] for step in steps])
+    else:
+        # Sessions created before final-residual capture can still inspect the last block.
+        _, residual = _forward_with_final_residual(
+            model.transformer, input_ids=torch.tensor([token_ids]), use_cache=False
+        )
+        after = residual[0]
+    return before.float(), after.float()
 
 
 def project_qk(model, steps, layer):
