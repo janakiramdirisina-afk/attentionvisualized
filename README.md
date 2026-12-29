@@ -1,12 +1,15 @@
 # Attention Visualizer
 
-[Try the app on Streamlit](https://attentionvisualized.streamlit.app/)
+Link: https://attentionvisualized.streamlit.app/
 
-Generate text one token at a time with **GPT-2 Small** or **GPT-Neo 1.3B** and inspect how the model reaches its next-token prediction. GPT-Neo is slower to load and run.
+This was built as a learning tool (for myself and others) for live observation of the lowest-level linear algebra underlying transformers, with no abstractions. 
+I took inspiration from many sources: 3B1B's video on attention (https://www.youtube.com/watch?v=eMlx5fFNoYc), Transformer Explainer (https://poloclub.github.io/transformer-explainer/), BertViz(https://github.com/jessevig/bertviz), and the actual Attention is All You Need paper.
 
-I built this to learn how transformer attention works by inspecting real model behavior. You can follow query–key scores down to individual coordinates, see how a full transformer block changes token representations, and measure how much a source token’s attention contribution affects the next prediction.
+You can see how a single dimension of a single embedding of a single token changes, while generating text one token at a time with **GPT-2 Small** or **GPT-Neo 1.3B** (much slower, working on it).
 
-![Screenshot of the Attention Visualizer](image.png)
+<img width="863" height="272" alt="image" src="https://github.com/user-attachments/assets/87e2b873-8317-4eb8-85de-63b2b1df05ba" />
+<img width="1246" height="449" alt="image" src="https://github.com/user-attachments/assets/3f5cdb51-357a-47d4-bd6b-e83fd6fd19fa" />
+<img width="1177" height="388" alt="image" src="https://github.com/user-attachments/assets/95099ee7-b33a-4cc7-9cb5-21ac118a4737" />
 
 ## Running locally
 
@@ -43,17 +46,15 @@ python attentionvisualized.py
 
 The first run downloads the selected model. Enter a prompt and click **Process prompt**. Use **Generate next token** to extend it, and use the forward-pass selector to revisit earlier steps. Toggle **Greedy decoding** to always choose the highest-probability token, or adjust the **Top-p threshold** to control sampling.
 
-## Explore the model
+## Tabs
 
 1. **Transformer overview** follows embeddings through attention, residual connections, and the MLP. Click the attention matrix to open Query–key scores, **Attention output** to open the Attention walkthrough, or **MLP** to open its walkthrough.
 2. **Attention walkthrough** shows the query projection, query–key scores, masked softmax, weighted values, head concatenation, and output projection with bias. The last step adds the attention output to the input residual. Hover over a result cell to trace its operands.
 3. **Query–key scores** shows red attention arcs for the selected layer and head. Toggle **Softmax** to switch between scores and attention weights. Hover over a matrix cell to inspect the query, key, and coordinate-wise product. Click to pin the breakdown and click away to dismiss it.
 4. **MLP walkthrough** shows layer normalization, expansion, GELU, projection back to model width, and residual addition. The labeled matrices show the dimensions and values at each step.
-5. **Embedding movement** plots every token before and after each full block, including the MLP. Red dots mark inputs, blue dots mark outputs, and orange arrows connect them. Hide token 1 to refit PCA without it, share a PCA basis across blocks, or switch to the full-space update norm and cosine views.
+5. **Embedding movement** plots every token before and after each full block, including the MLP. Red dots mark inputs, blue dots mark outputs, and orange arrows connect them. Hide token 1 to refit PCA without it (this gets rid of visualization issues caused by attention sinks), share a PCA basis across blocks, or switch to the full-space update norm and cosine views.
 6. **Next-token prediction** shows how the final normalized token vector is projected into vocabulary logits, then plots the top six logits and their full-softmax and top-p probabilities.
-7. **Ablation** subtracts a source token’s weighted value contribution to the final token in one head, all heads in one layer, or all layers. The sequence keeps its original positions. The charts show the ablated run’s own top six predictions.
-
-For background, see [3Blue1Brown’s attention walkthrough](https://www.3blue1brown.com/lessons/attention) and [Attention Is All You Need](https://arxiv.org/abs/1706.03762).
+7. **Ablation** subtracts a source token’s weighted value contribution to the final token in one head, all heads in one layer, or all layers. The charts show the ablated run’s own top six predictions. Note that token positions are still maintained.
 
 ## File structure
 
@@ -62,10 +63,8 @@ For background, see [3Blue1Brown’s attention walkthrough](https://www.3blue1br
 - `ablation.py` computes attention contributions and runs ablations.
 - `canvas.py` and `diagrams.py` provide the interactive diagram and matrix components.
 - `tabs/` contains the individual views and shared controls.
-- `test_interpretability.py` checks the math against PyTorch forward hooks.
-
-Run the tests from the activated virtual environment:
-
-```bash
-python -m unittest test_interpretability.py -v
-```
+- `test_interpretability.py` checks math against PyTorch forward hooks.
+    run the tests:
+    ```bash
+    python -m unittest test_interpretability.py -v
+    ```
