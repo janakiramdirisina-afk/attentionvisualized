@@ -1,5 +1,7 @@
 # Attention Visualizer
 
+Try it here: https://attentionvisualized.streamlit.app/
+
 An interactive visualizer where you can generate text token-by-token using **GPT-2 Small** or **GPT-Neo 1.3B** (much slower, working on it still) to see what their attention heads are actually doing to a very low level (as in, you can see how each dimension of each embedding is modified by a single source token in a single head.)
 
 I mainly built this for learning (my own learning and other's learning) how transformer attention works under the hood in a more hands-on manner. It can also be used for some very introductory mechanistic interpretability, as you can trace where heads look, how query–key scores add up, how much each token writes to the residual stream, and what happens to the next-token prediction when you remove a token's contribution.
@@ -7,7 +9,7 @@ For example, you can very easily discover attention sinks by looking at how the 
 
 I would highly, highly recommend learning about attention through 3blue1brown's video(s) on this topic and trying to through the actual Attention is All You Need paper to fully understand how attention in a transformer so that you can identify things you learned in the videos/paper when you are playing around with this visualizer.
 
-## Running it
+## Running it LOCALLY
 
 Use Python 3.10–3.13 for the virtual environment.
 
