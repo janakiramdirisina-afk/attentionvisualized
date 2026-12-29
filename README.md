@@ -1,6 +1,6 @@
 # Attention Visualizer
 
-An interactive visualizer for poking around inside **GPT-2 Small** or **GPT-Neo 1.3B** (much slower, working on it still) to see what their attention heads are actually doing to a very low level (as in, you can see how each channel of each embedding is modified by a single token in a single head.)
+An interactive visualizer where you can generate text token-by-token using **GPT-2 Small** or **GPT-Neo 1.3B** (much slower, working on it still) to see what their attention heads are actually doing to a very low level (as in, you can see how each channel of each embedding is modified by a single token in a single head.)
 
 I mainly built this for learning (my own learning and other's learning) how transformer attention works under the hood in a more hands-on manner. It can also be used for some very introductory mechanistic interpretability, as you can trace where heads look, how query–key scores add up, how much each token writes to the residual stream, and what happens to the next-token prediction when you remove a token's contribution.
 For example, you can very easily discover attention sinks by looking at how the first column of the query-key matrix typically has the highest average attention percentage when averaged across all heads. Or, in the "Token contributions" tab, you can remove contribution of different source tokens from the forward pass and observe that removing particular tokens is more influential (compared to removing other source tokens) on the probability of the predicted next token.
