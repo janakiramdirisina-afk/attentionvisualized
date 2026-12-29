@@ -1,4 +1,4 @@
-# Attention Visualizer
+# Attention Visualized
 
 Link: https://attentionvisualized.streamlit.app/
 
